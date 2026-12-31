@@ -1,0 +1,231 @@
+/* ============================================================
+   404 页面样式 style.css
+   暗色科技风 + 渐变背景 + 响应式布局（手机优先）
+   ============================================================ */
+
+/* ---------- 全局重置 ---------- */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg-1: #0f172a;
+    --bg-2: #1e293b;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --text: #e2e8f0;
+    --text-dim: #94a3b8;
+    --card: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.12);
+    --radius: 16px;
+}
+
+html, body {
+    height: 100%;
+}
+
+html {
+    background: var(--bg-1);
+}
+
+body {
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    color: var(--text);
+    background: radial-gradient(1200px 800px at 20% 10%, var(--bg-2), var(--bg-1) 60%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+}
+
+/* ---------- 背景粒子层 ---------- */
+.bg-particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.particle {
+    position: absolute;
+    bottom: -10px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0.25;
+    animation: floatUp linear infinite;
+}
+
+@keyframes floatUp {
+    from { transform: translateY(0); }
+    to   { transform: translateY(-110vh); }
+}
+
+/* ---------- 主体居中布局 ---------- */
+.error-page {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 48px 20px;
+    gap: 18px;
+}
+
+/* ---------- 大数字 404 ---------- */
+.error-code {
+    display: flex;
+    gap: 8px;
+    user-select: none;
+    cursor: pointer;
+}
+
+.error-code .digit {
+    font-size: clamp(90px, 22vw, 180px);
+    font-weight: 900;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 20px 60px rgba(56, 189, 248, 0.25);
+    transition: transform 0.2s ease-out;
+    will-change: transform;
+}
+
+/* 中间 0 的大小层次由 data-scale 属性控制，JS 拼接进 transform，这里不再写死 scale */
+
+/* ---------- 标题与提示 ---------- */
+.error-title {
+    font-size: clamp(24px, 5vw, 36px);
+    font-weight: 700;
+}
+
+.error-tip {
+    max-width: 520px;
+    color: var(--text-dim);
+    line-height: 1.7;
+}
+
+.error-meta {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 18px;
+    color: var(--text-dim);
+    font-size: 14px;
+}
+
+.error-meta code {
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.12);
+    padding: 2px 8px;
+    border-radius: 6px;
+    word-break: break-all;
+}
+
+/* ---------- 按钮 ---------- */
+.error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 8px;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.btn:active { transform: scale(0.97); }
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #0f172a;
+    box-shadow: 0 10px 30px rgba(56, 189, 248, 0.35);
+}
+
+.btn-primary:hover {
+    box-shadow: 0 14px 36px rgba(56, 189, 248, 0.5);
+}
+
+.btn-secondary {
+    background: var(--card);
+    color: var(--text);
+    border-color: var(--border);
+}
+
+.btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+/* ---------- 倒计时 ---------- */
+.countdown {
+    margin-top: 6px;
+    color: var(--text-dim);
+    font-size: 14px;
+}
+
+.countdown #countdownNum {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.link-btn {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 14px;
+    margin-left: 6px;
+}
+
+.link-btn:hover { color: var(--text); }
+
+/* ---------- 倒计时进度条 ---------- */
+.progress {
+    width: min(260px, 70vw);
+    height: 4px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    border-radius: 999px;
+    transition: width 1s linear;
+}
+
+/* ---------- 页脚 ---------- */
+.error-footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 18px;
+    color: var(--text-dim);
+    font-size: 13px;
+}
+
+/* ---------- 响应式：小屏收紧间距 ---------- */
+@media (max-width: 480px) {
+    .error-page { gap: 14px; padding: 32px 16px; }
+    .btn { width: 100%; max-width: 260px; }
+}
