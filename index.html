@@ -6,7 +6,7 @@
 		<title>Text to Image · Workers AI</title>
 		<meta
 			name="description"
-			content="Generate images from text prompts with Stable Diffusion XL on Cloudflare Workers AI."
+			content="Generate images from text prompts with FLUX models on Cloudflare Workers AI."
 		/>
 		<meta name="color-scheme" content="light dark" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -434,6 +434,70 @@
 		}
 	}
 
+	.field-inline {
+		flex-direction: row;
+		align-items: center;
+		gap: 12px;
+		flex-wrap: wrap;
+	}
+
+	.field-inline select {
+		width: auto;
+		min-width: 170px;
+	}
+
+	.result-error {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 12px;
+		aspect-ratio: 1;
+		padding: 28px 24px;
+		text-align: center;
+		background: rgba(192, 38, 38, 0.07);
+		border: 1px solid rgba(192, 38, 38, 0.28);
+		border-radius: 10px;
+	}
+
+	.result-error-title {
+		margin: 0;
+		font-size: 15px;
+		font-weight: 600;
+		line-height: 1.45;
+		color: var(--danger);
+	}
+
+	.result-error-detail {
+		margin: 0;
+		max-height: 120px;
+		overflow: auto;
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-size: 11.5px;
+		line-height: 1.5;
+		color: var(--text-muted);
+		word-break: break-word;
+	}
+
+	.ghost-button {
+		margin-top: 4px;
+		padding: 9px 18px;
+		font: inherit;
+		font-size: 13.5px;
+		font-weight: 600;
+		color: var(--text);
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 9px;
+		cursor: pointer;
+		transition: border-color 0.15s ease, color 0.15s ease;
+	}
+
+	.ghost-button:hover {
+		color: var(--accent-strong);
+		border-color: var(--accent);
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		*,
 		*::before,
@@ -453,10 +517,10 @@
 			</a>
 			<a
 				class="ghost-link"
-				href="https://developers.cloudflare.com/workers-ai/models/stable-diffusion-xl-base-1.0/"
+				href="https://developers.cloudflare.com/workers-ai/models/"
 				target="_blank"
 				rel="noreferrer"
-				>Model docs</a
+				>Model catalog</a
 			>
 		</header>
 
@@ -465,8 +529,8 @@
 				<p class="eyebrow">Workers AI</p>
 				<h1>Text to image</h1>
 				<p class="lede">
-					Describe a scene and Stable Diffusion XL renders it on Cloudflare's GPU network. Most images
-					take a few seconds.
+					Describe a scene and Cloudflare Workers AI renders it on a GPU network. Most images take a
+					few seconds.
 				</p>
 			</section>
 
@@ -484,32 +548,16 @@
 						>cyberpunk cat</textarea>
 					</label>
 
-					<details class="advanced">
-						<summary>Advanced options</summary>
-						<div class="advanced-grid">
-							<label class="field">
-								<span class="field-label">Negative prompt</span>
-								<input
-									id="negative-prompt"
-									name="negative_prompt"
-									type="text"
-									maxlength="2000"
-									placeholder="blurry, low quality"
-									autocomplete="off"
-								/>
-							</label>
-							<label class="field">
-								<span class="field-label">Size</span>
-								<select id="size" name="size">
+					<div class="field field-inline">
+						<span class="field-label">Size</span>
+						<select id="size" name="size">
 <option value="512">512 x 512</option>
 
 <option value="768">768 x 768</option>
 
 <option value="1024" selected>1024 x 1024</option>
-								</select>
-							</label>
-						</div>
-					</details>
+						</select>
+					</div>
 
 					<div class="actions">
 						<button class="primary" id="generate-button" type="submit">
@@ -529,15 +577,20 @@
 							Try “cyberpunk cat”, “isometric city at dusk” or “watercolor lighthouse”.
 						</p>
 					</div>
-					<img class="result-image" id="result-image" alt="" hidden />
 					<div class="result-loading" id="result-loading" hidden>
 						<span class="spinner large" aria-hidden="true"></span>
-						<p class="muted">Rendering with Stable Diffusion XL…</p>
+						<p class="muted">Rendering on Workers AI…</p>
+					</div>
+					<img class="result-image" id="result-image" alt="" hidden />
+					<div class="result-error" id="result-error" role="alert" hidden>
+						<p class="result-error-title" id="result-error-message"></p>
+						<p class="result-error-detail" id="result-error-detail" hidden></p>
+						<button class="ghost-button" id="result-retry" type="button">Try again</button>
 					</div>
 					<figcaption class="result-caption" id="result-caption" hidden>
 						<span id="result-meta"></span>
-						<a class="ghost-link" id="result-download" download="generated-image.png" hidden
-							>Download PNG</a
+						<a class="ghost-link" id="result-download" download="generated-image.jpg" hidden
+							>Download</a
 						>
 					</figcaption>
 				</figure>
@@ -546,7 +599,7 @@
 
 		<footer class="site-footer">
 			<span>Powered by Cloudflare Workers AI</span>
-			<span>Model <code>@cf/stabilityai/stable-diffusion-xl-base-1.0</code></span>
+			<span>Models <code>FLUX.2 klein 9B -> FLUX.1 schnell</code></span>
 		</footer>
 
 		<script>
@@ -555,17 +608,20 @@
 		if (!form) return;
 
 		var promptField = document.getElementById("prompt");
-		var negativeField = document.getElementById("negative-prompt");
 		var sizeField = document.getElementById("size");
 		var button = document.getElementById("generate-button");
 		var buttonLabel = document.getElementById("generate-label");
-		var errorBox = document.getElementById("error");
-		var image = document.getElementById("result-image");
+		var formError = document.getElementById("error");
 		var emptyState = document.getElementById("result-empty");
 		var loadingState = document.getElementById("result-loading");
+		var image = document.getElementById("result-image");
 		var caption = document.getElementById("result-caption");
 		var meta = document.getElementById("result-meta");
 		var downloadLink = document.getElementById("result-download");
+		var failureState = document.getElementById("result-error");
+		var failureMessage = document.getElementById("result-error-message");
+		var failureDetail = document.getElementById("result-error-detail");
+		var retryButton = document.getElementById("result-retry");
 		var objectUrl = null;
 
 		function setBusy(busy) {
@@ -574,39 +630,77 @@
 			buttonLabel.textContent = busy ? "Generating…" : "Generate image";
 		}
 
-		function showError(message) {
-			errorBox.textContent = message;
-			errorBox.hidden = false;
+		function setFormError(message) {
+			formError.textContent = message || "";
+			formError.hidden = !message;
 		}
 
-		function clearError() {
-			errorBox.textContent = "";
-			errorBox.hidden = true;
+		function hideResultViews() {
+			emptyState.hidden = true;
+			loadingState.hidden = true;
+			image.hidden = true;
+			caption.hidden = true;
+			failureState.hidden = true;
 		}
 
 		function showLoading() {
-			emptyState.hidden = true;
-			image.hidden = true;
-			caption.hidden = true;
+			hideResultViews();
 			loadingState.hidden = false;
 		}
 
 		function showEmpty() {
-			loadingState.hidden = true;
-			image.hidden = true;
-			caption.hidden = true;
+			hideResultViews();
 			emptyState.hidden = false;
+		}
+
+		function showFailure(message, detail) {
+			hideResultViews();
+			failureMessage.textContent = message;
+			if (detail) {
+				failureDetail.textContent = detail;
+				failureDetail.hidden = false;
+			} else {
+				failureDetail.textContent = "";
+				failureDetail.hidden = true;
+			}
+			failureState.hidden = false;
+		}
+
+		function showImage(blob, prompt, usedModel, elapsedSeconds) {
+			hideResultViews();
+			if (objectUrl) URL.revokeObjectURL(objectUrl);
+			objectUrl = URL.createObjectURL(blob);
+
+			image.src = objectUrl;
+			image.alt = prompt;
+			image.hidden = false;
+
+			downloadLink.href = objectUrl;
+			downloadLink.setAttribute("download", "generated-image." + extensionFor(blob.type));
+			downloadLink.hidden = false;
+
+			var parts = [prompt];
+			if (usedModel) parts.push(usedModel);
+			parts.push(elapsedSeconds + "s");
+			meta.textContent = parts.join(" · ");
+			caption.hidden = false;
+		}
+
+		function extensionFor(type) {
+			if (type === "image/png") return "png";
+			if (type === "image/webp") return "webp";
+			return "jpg";
 		}
 
 		async function generate() {
 			var prompt = (promptField.value || "").trim();
 			if (!prompt) {
-				showError("Enter a prompt before generating an image.");
+				setFormError("Enter a prompt before generating an image.");
 				promptField.focus();
 				return;
 			}
 
-			clearError();
+			setFormError("");
 			setBusy(true);
 			showLoading();
 
@@ -614,43 +708,33 @@
 			var body = new FormData();
 			body.set("prompt", prompt);
 			body.set("size", sizeField.value);
-			var negative = (negativeField.value || "").trim();
-			if (negative) body.set("negative_prompt", negative);
 
 			try {
 				var response = await fetch("/api/generate", {
 					method: "POST",
-					headers: { accept: "image/png" },
+					headers: { accept: "image/*" },
 					body: body
 				});
 
 				if (!response.ok) {
 					var message = "Generation failed with status " + response.status + ".";
+					var detail = "";
 					try {
 						var payload = await response.json();
 						if (payload && payload.error) message = payload.error;
+						if (payload && payload.detail) detail = payload.detail;
 					} catch (ignored) {}
-					throw new Error(message);
+					throw new Error(message + (detail ? "\n" + detail : ""));
 				}
 
 				var blob = await response.blob();
-				if (objectUrl) URL.revokeObjectURL(objectUrl);
-				objectUrl = URL.createObjectURL(blob);
-
-				image.src = objectUrl;
-				image.alt = prompt;
-				image.hidden = false;
-				downloadLink.href = objectUrl;
-				downloadLink.hidden = false;
-				meta.textContent = prompt + " · " + ((Date.now() - startedAt) / 1000).toFixed(1) + "s";
-				caption.hidden = false;
-				loadingState.hidden = true;
+				var usedModel = response.headers.get("x-image-model-label") || "";
+				showImage(blob, prompt, usedModel, ((Date.now() - startedAt) / 1000).toFixed(1));
 			} catch (error) {
-				loadingState.hidden = true;
-				showError(error && error.message ? error.message : "Something went wrong. Please try again.");
-				showEmpty();
+				var text = error && error.message ? error.message : "Something went wrong. Please try again.";
+				var lines = text.split("\n");
+				showFailure(lines[0], lines.slice(1).join(" "));
 			} finally {
-				loadingState.hidden = true;
 				setBusy(false);
 			}
 		}
@@ -666,6 +750,12 @@
 				generate();
 			}
 		});
+
+		if (retryButton) {
+			retryButton.addEventListener("click", function () {
+				generate();
+			});
+		}
 	})();
 </script>
 	</body>
