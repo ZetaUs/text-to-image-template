@@ -429,6 +429,28 @@ export const sharedStyles = /* css */ `
 		}
 	}
 
+	.field-inline {
+		flex-direction: row;
+		align-items: center;
+		gap: 12px;
+		flex-wrap: wrap;
+	}
+
+	.field-inline select {
+		width: auto;
+		min-width: 170px;
+	}
+
+	.error-detail {
+		margin: 0;
+		padding: 0 2px;
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-size: 11.5px;
+		line-height: 1.5;
+		color: var(--text-muted);
+		word-break: break-word;
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		*,
 		*::before,

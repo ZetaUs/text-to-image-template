@@ -1,7 +1,14 @@
 import { faviconSvg } from "./pages/favicon";
 import { homePage } from "./pages/home";
 import { notFoundPage } from "./pages/not-found";
-import { ALLOWED_SIZES, DEFAULT_SIZE, MAX_PROMPT_LENGTH, MODEL_ID, type AllowedSize } from "./pages/shared";
+import {
+	ALLOWED_SIZES,
+	DEFAULT_SIZE,
+	IMAGE_MODELS,
+	MAX_PROMPT_LENGTH,
+	type AllowedSize,
+	type ImageModel,
+} from "./pages/shared";
 
 const HTML_HEADERS = {
 	"content-type": "text/html; charset=utf-8",
@@ -34,8 +41,12 @@ function htmlResponse(body: string, status = 200): Response {
 	});
 }
 
-function jsonError(status: number, message: string): Response {
-	return new Response(JSON.stringify({ error: message }), { status, headers: JSON_HEADERS });
+function jsonError(status: number, message: string, detail?: string): Response {
+	const payload: { error: string; detail?: string } = { error: message };
+	if (detail) {
+		payload.detail = detail;
+	}
+	return new Response(JSON.stringify(payload), { status, headers: JSON_HEADERS });
 }
 
 function methodNotAllowed(allow: string): Response {
@@ -51,7 +62,6 @@ function methodNotAllowed(allow: string): Response {
 
 interface GenerationInput {
 	prompt: string;
-	negativePrompt: string;
 	size: AllowedSize;
 }
 
@@ -91,10 +101,75 @@ async function readInputs(request: Request): Promise<GenerationInput> {
 		throw new HttpError(400, `Prompt must be ${MAX_PROMPT_LENGTH} characters or fewer.`);
 	}
 
-	const negativePrompt = (textField(fields.negative_prompt) || textField(fields.negativePrompt)).trim();
-	const size = parseSize(fields.size) ?? DEFAULT_SIZE;
+	return { prompt, size: parseSize(fields.size) ?? DEFAULT_SIZE };
+}
 
-	return { prompt, negativePrompt, size };
+function extractBase64Image(output: unknown): string {
+	if (!output || typeof output !== "object") {
+		throw new Error("model returned an unexpected payload");
+	}
+	const image = (output as { image?: unknown }).image;
+	if (typeof image !== "string" || image.length === 0) {
+		throw new Error("model returned no image data");
+	}
+	return image;
+}
+
+function decodeBase64(base64: string): Uint8Array {
+	const binary = atob(base64);
+	const bytes = new Uint8Array(binary.length);
+	for (let index = 0; index < binary.length; index += 1) {
+		bytes[index] = binary.charCodeAt(index);
+	}
+	return bytes;
+}
+
+function detectContentType(bytes: Uint8Array): string {
+	if (bytes.length >= 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+		return "image/png";
+	}
+	if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+		return "image/jpeg";
+	}
+	if (
+		bytes.length >= 12 &&
+		bytes[8] === 0x57 &&
+		bytes[9] === 0x45 &&
+		bytes[10] === 0x42 &&
+		bytes[11] === 0x50
+	) {
+		return "image/webp";
+	}
+	return "image/jpeg";
+}
+
+async function runImageModel(
+	env: Env,
+	model: ImageModel,
+	prompt: string,
+	size: AllowedSize,
+): Promise<string> {
+	if (model.id === "@cf/black-forest-labs/flux-2-klein-9b") {
+		const form = new FormData();
+		form.append("prompt", prompt);
+		form.append("width", String(size));
+		form.append("height", String(size));
+
+		const encoded = new Response(form);
+		const output = await env.AI.run("@cf/black-forest-labs/flux-2-klein-9b", {
+			multipart: {
+				body: encoded.body ?? undefined,
+				contentType: encoded.headers.get("content-type") ?? undefined,
+			},
+		});
+		return extractBase64Image(output);
+	}
+
+	const output = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+		prompt,
+		steps: 4,
+	});
+	return extractBase64Image(output);
 }
 
 async function generateImage(request: Request, env: Env): Promise<Response> {
@@ -108,27 +183,33 @@ async function generateImage(request: Request, env: Env): Promise<Response> {
 		return jsonError(400, "Could not read the request body.");
 	}
 
-	const modelInputs: AiTextToImageInput = {
-		prompt: input.prompt,
-		width: input.size,
-		height: input.size,
-	};
-	if (input.negativePrompt) {
-		modelInputs.negative_prompt = input.negativePrompt;
+	const failures: string[] = [];
+
+	for (const model of IMAGE_MODELS) {
+		try {
+			const base64 = await runImageModel(env, model, input.prompt, input.size);
+			const bytes = decodeBase64(base64);
+			return new Response(bytes, {
+				headers: {
+					"content-type": detectContentType(bytes),
+					"cache-control": "no-store",
+					"x-image-model": model.id,
+					"x-image-model-label": model.label,
+					"x-image-bytes": String(bytes.byteLength),
+				},
+			});
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			console.error("image generation failed", model.id, message);
+			failures.push(`${model.label}: ${message}`);
+		}
 	}
 
-	try {
-		const generated = await env.AI.run(MODEL_ID, modelInputs);
-		return new Response(generated, {
-			headers: {
-				"content-type": "image/png",
-				"cache-control": "no-store",
-			},
-		});
-	} catch (error) {
-		console.error("text-to-image generation failed", error);
-		return jsonError(502, "The image model could not render this prompt. Try again in a moment.");
-	}
+	return jsonError(
+		502,
+		"The image model could not render this prompt. Try again in a moment.",
+		failures.join(" | "),
+	);
 }
 
 export default {

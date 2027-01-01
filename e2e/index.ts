@@ -1,9 +1,15 @@
 import worker from "../src/index";
 
-const pngSignature = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+/**
+ * 1x1 transparent PNG. FLUX models return `{ image: "<base64>" }`, so the stub
+ * mirrors that shape instead of returning raw bytes.
+ */
+const transparentPngBase64 =
+	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
 const env = {
 	AI: {
-		run: async () => pngSignature,
+		run: async () => ({ image: transparentPngBase64 }),
 	},
 } as unknown as Env;
 
