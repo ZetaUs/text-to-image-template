@@ -7,7 +7,8 @@ const notFoundStyles = /* css */ `
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		padding: clamp(48px, 12vh, 132px) 0 clamp(64px, 14vh, 148px);
+		width: 100%;
+		padding: clamp(40px, 10vh, 116px) clamp(20px, 5vw, 32px) clamp(56px, 12vh, 132px);
 		text-align: center;
 	}
 
@@ -63,7 +64,7 @@ export function notFoundPage(pathname: string): string {
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>404 · Page not found</title>
 		<meta name="robots" content="noindex" />
-		<link rel="icon" href="${FAVICON_PATH}" />
+		<link rel="icon" type="image/svg+xml" href="${FAVICON_PATH}" />
 		<style>${sharedStyles}${notFoundStyles}</style>
 	</head>
 	<body>

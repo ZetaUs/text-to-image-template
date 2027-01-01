@@ -212,62 +212,60 @@ export function homePage(): string {
 				</p>
 			</section>
 
-			<section class="workspace">
-				<form class="card composer" id="generate-form" method="post" action="/" novalidate>
-					<label class="field">
-						<span class="field-label">Prompt</span>
-						<textarea
-							id="prompt"
-							name="prompt"
-							rows="3"
-							maxlength="${MAX_PROMPT_LENGTH}"
-							placeholder="A cyberpunk cat on a neon-lit street"
-							required
-						>${DEFAULT_PROMPT}</textarea>
-					</label>
+			<form class="card composer" id="generate-form" method="post" action="/" novalidate>
+				<label class="field">
+					<span class="field-label">Prompt</span>
+					<textarea
+						id="prompt"
+						name="prompt"
+						rows="3"
+						maxlength="${MAX_PROMPT_LENGTH}"
+						placeholder="A cyberpunk cat on a neon-lit street"
+						required
+					>${DEFAULT_PROMPT}</textarea>
+				</label>
 
-					<div class="field field-inline">
-						<span class="field-label">Size</span>
-						<select id="size" name="size">
+				<div class="field field-inline">
+					<span class="field-label">Size</span>
+					<select id="size" name="size">
 ${sizeOptions}
-						</select>
-					</div>
+					</select>
+				</div>
 
-					<div class="actions">
-						<button class="primary" id="generate-button" type="submit">
-							<span class="spinner" aria-hidden="true"></span>
-							<span id="generate-label">Generate image</span>
-						</button>
-						<span class="hint">Ctrl / ⌘ + Enter to submit</span>
-					</div>
+				<div class="actions">
+					<button class="primary" id="generate-button" type="submit">
+						<span class="spinner" aria-hidden="true"></span>
+						<span id="generate-label">Generate image</span>
+					</button>
+					<span class="hint">Ctrl / ⌘ + Enter to submit</span>
+				</div>
 
-					<p class="error" id="error" role="alert" hidden></p>
-				</form>
+				<p class="error" id="error" role="alert" hidden></p>
+			</form>
 
-				<figure class="card result">
-					<div class="result-empty" id="result-empty">
-						<p>Your image will appear here</p>
-						<p class="muted">
-							Try “cyberpunk cat”, “isometric city at dusk” or “watercolor lighthouse”.
-						</p>
-					</div>
-					<div class="result-loading" id="result-loading" hidden>
-						<span class="spinner large" aria-hidden="true"></span>
-						<p class="muted">Rendering on Workers AI…</p>
-					</div>
-					<img class="result-image" id="result-image" alt="" hidden />
-					<div class="result-error" id="result-error" role="alert" hidden>
-						<p class="result-error-title" id="result-error-message"></p>
-						<p class="result-error-detail" id="result-error-detail" hidden></p>
-						<button class="ghost-button" id="result-retry" type="button">Try again</button>
-					</div>
-					<figcaption class="result-caption" id="result-caption" hidden>
-						<span id="result-meta"></span>
-						<a class="ghost-link" id="result-download" download="generated-image.jpg" hidden
-							>Download</a
-						>
-					</figcaption>
-				</figure>
+			<section class="result-panel" id="result-panel" aria-live="polite">
+				<div class="result-empty" id="result-empty">
+					<p>Your image will appear here</p>
+					<p class="muted">
+						Try “cyberpunk cat”, “isometric city at dusk” or “watercolor lighthouse”.
+					</p>
+				</div>
+				<div class="result-loading" id="result-loading" hidden>
+					<span class="spinner large" aria-hidden="true"></span>
+					<p class="muted">Rendering on Workers AI…</p>
+				</div>
+				<img class="result-image" id="result-image" alt="" hidden />
+				<div class="result-error" id="result-error" role="alert" hidden>
+					<p class="result-error-title" id="result-error-message"></p>
+					<p class="result-error-detail" id="result-error-detail" hidden></p>
+					<button class="ghost-button" id="result-retry" type="button">Try again</button>
+				</div>
+				<div class="result-caption" id="result-caption" hidden>
+					<span id="result-meta"></span>
+					<a class="ghost-link" id="result-download" download="generated-image.jpg" hidden
+						>Download</a
+					>
+				</div>
 			</section>
 		</main>
 
