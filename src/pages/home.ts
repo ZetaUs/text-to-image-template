@@ -24,14 +24,17 @@ const pageScript = /* js */ `
 		var sizeField = document.getElementById("size");
 		var button = document.getElementById("generate-button");
 		var buttonLabel = document.getElementById("generate-label");
-		var errorBox = document.getElementById("error");
-		var detailBox = document.getElementById("error-detail");
-		var image = document.getElementById("result-image");
+		var formError = document.getElementById("error");
 		var emptyState = document.getElementById("result-empty");
 		var loadingState = document.getElementById("result-loading");
+		var image = document.getElementById("result-image");
 		var caption = document.getElementById("result-caption");
 		var meta = document.getElementById("result-meta");
 		var downloadLink = document.getElementById("result-download");
+		var failureState = document.getElementById("result-error");
+		var failureMessage = document.getElementById("result-error-message");
+		var failureDetail = document.getElementById("result-error-detail");
+		var retryButton = document.getElementById("result-retry");
 		var objectUrl = null;
 
 		function setBusy(busy) {
@@ -40,37 +43,60 @@ const pageScript = /* js */ `
 			buttonLabel.textContent = busy ? "Generating…" : "Generate image";
 		}
 
-		function showError(message, detail) {
-			errorBox.textContent = message;
-			errorBox.hidden = false;
-			if (detail) {
-				detailBox.textContent = detail;
-				detailBox.hidden = false;
-			} else {
-				detailBox.textContent = "";
-				detailBox.hidden = true;
-			}
+		function setFormError(message) {
+			formError.textContent = message || "";
+			formError.hidden = !message;
 		}
 
-		function clearError() {
-			errorBox.textContent = "";
-			errorBox.hidden = true;
-			detailBox.textContent = "";
-			detailBox.hidden = true;
+		function hideResultViews() {
+			emptyState.hidden = true;
+			loadingState.hidden = true;
+			image.hidden = true;
+			caption.hidden = true;
+			failureState.hidden = true;
 		}
 
 		function showLoading() {
-			emptyState.hidden = true;
-			image.hidden = true;
-			caption.hidden = true;
+			hideResultViews();
 			loadingState.hidden = false;
 		}
 
 		function showEmpty() {
-			loadingState.hidden = true;
-			image.hidden = true;
-			caption.hidden = true;
+			hideResultViews();
 			emptyState.hidden = false;
+		}
+
+		function showFailure(message, detail) {
+			hideResultViews();
+			failureMessage.textContent = message;
+			if (detail) {
+				failureDetail.textContent = detail;
+				failureDetail.hidden = false;
+			} else {
+				failureDetail.textContent = "";
+				failureDetail.hidden = true;
+			}
+			failureState.hidden = false;
+		}
+
+		function showImage(blob, prompt, usedModel, elapsedSeconds) {
+			hideResultViews();
+			if (objectUrl) URL.revokeObjectURL(objectUrl);
+			objectUrl = URL.createObjectURL(blob);
+
+			image.src = objectUrl;
+			image.alt = prompt;
+			image.hidden = false;
+
+			downloadLink.href = objectUrl;
+			downloadLink.setAttribute("download", "generated-image." + extensionFor(blob.type));
+			downloadLink.hidden = false;
+
+			var parts = [prompt];
+			if (usedModel) parts.push(usedModel);
+			parts.push(elapsedSeconds + "s");
+			meta.textContent = parts.join(" · ");
+			caption.hidden = false;
 		}
 
 		function extensionFor(type) {
@@ -82,12 +108,12 @@ const pageScript = /* js */ `
 		async function generate() {
 			var prompt = (promptField.value || "").trim();
 			if (!prompt) {
-				showError("Enter a prompt before generating an image.", "");
+				setFormError("Enter a prompt before generating an image.");
 				promptField.focus();
 				return;
 			}
 
-			clearError();
+			setFormError("");
 			setBusy(true);
 			showLoading();
 
@@ -116,30 +142,12 @@ const pageScript = /* js */ `
 
 				var blob = await response.blob();
 				var usedModel = response.headers.get("x-image-model-label") || "";
-				if (objectUrl) URL.revokeObjectURL(objectUrl);
-				objectUrl = URL.createObjectURL(blob);
-
-				image.src = objectUrl;
-				image.alt = prompt;
-				image.hidden = false;
-				downloadLink.href = objectUrl;
-				downloadLink.setAttribute("download", "generated-image." + extensionFor(blob.type));
-				downloadLink.hidden = false;
-
-				var parts = [prompt];
-				if (usedModel) parts.push(usedModel);
-				parts.push(((Date.now() - startedAt) / 1000).toFixed(1) + "s");
-				meta.textContent = parts.join(" · ");
-				caption.hidden = false;
-				loadingState.hidden = true;
+				showImage(blob, prompt, usedModel, ((Date.now() - startedAt) / 1000).toFixed(1));
 			} catch (error) {
-				loadingState.hidden = true;
 				var text = error && error.message ? error.message : "Something went wrong. Please try again.";
 				var lines = text.split("\n");
-				showError(lines[0], lines.slice(1).join(" "));
-				showEmpty();
+				showFailure(lines[0], lines.slice(1).join(" "));
 			} finally {
-				loadingState.hidden = true;
 				setBusy(false);
 			}
 		}
@@ -155,6 +163,12 @@ const pageScript = /* js */ `
 				generate();
 			}
 		});
+
+		if (retryButton) {
+			retryButton.addEventListener("click", function () {
+				generate();
+			});
+		}
 	})();
 `;
 
@@ -228,7 +242,6 @@ ${sizeOptions}
 					</div>
 
 					<p class="error" id="error" role="alert" hidden></p>
-					<p class="error-detail" id="error-detail" hidden></p>
 				</form>
 
 				<figure class="card result">
@@ -238,10 +251,15 @@ ${sizeOptions}
 							Try “cyberpunk cat”, “isometric city at dusk” or “watercolor lighthouse”.
 						</p>
 					</div>
-					<img class="result-image" id="result-image" alt="" hidden />
 					<div class="result-loading" id="result-loading" hidden>
 						<span class="spinner large" aria-hidden="true"></span>
 						<p class="muted">Rendering on Workers AI…</p>
+					</div>
+					<img class="result-image" id="result-image" alt="" hidden />
+					<div class="result-error" id="result-error" role="alert" hidden>
+						<p class="result-error-title" id="result-error-message"></p>
+						<p class="result-error-detail" id="result-error-detail" hidden></p>
+						<button class="ghost-button" id="result-retry" type="button">Try again</button>
 					</div>
 					<figcaption class="result-caption" id="result-caption" hidden>
 						<span id="result-meta"></span>

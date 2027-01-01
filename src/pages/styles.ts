@@ -441,14 +441,56 @@ export const sharedStyles = /* css */ `
 		min-width: 170px;
 	}
 
-	.error-detail {
+	.result-error {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 12px;
+		aspect-ratio: 1;
+		padding: 28px 24px;
+		text-align: center;
+		background: rgba(192, 38, 38, 0.07);
+		border: 1px solid rgba(192, 38, 38, 0.28);
+		border-radius: 10px;
+	}
+
+	.result-error-title {
 		margin: 0;
-		padding: 0 2px;
+		font-size: 15px;
+		font-weight: 600;
+		line-height: 1.45;
+		color: var(--danger);
+	}
+
+	.result-error-detail {
+		margin: 0;
+		max-height: 120px;
+		overflow: auto;
 		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 		font-size: 11.5px;
 		line-height: 1.5;
 		color: var(--text-muted);
 		word-break: break-word;
+	}
+
+	.ghost-button {
+		margin-top: 4px;
+		padding: 9px 18px;
+		font: inherit;
+		font-size: 13.5px;
+		font-weight: 600;
+		color: var(--text);
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 9px;
+		cursor: pointer;
+		transition: border-color 0.15s ease, color 0.15s ease;
+	}
+
+	.ghost-button:hover {
+		color: var(--accent-strong);
+		border-color: var(--accent);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
